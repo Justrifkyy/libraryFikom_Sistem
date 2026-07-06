@@ -1,0 +1,119 @@
+// web-app/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ==========================================
+// 1. MANAJEMEN AKSES & USER
+// ==========================================
+
+model Role {
+  id          String     @id @default(cuid())
+  name        String     @unique // cth: "Super Admin", "Pustakawan", "Mahasiswa"
+  users       User[]
+  roleMenus   RoleMenu[]
+  
+  @@map("roles")
+}
+
+model Menu {
+  id          String     @id @default(cuid())
+  name        String     // cth: "Kelola Skripsi", "Kelola Buku"
+  url         String     @unique // cth: "/admin/skripsi", "/admin/buku"
+  roleMenus   RoleMenu[]
+  
+  @@map("menus")
+}
+
+// Tabel perantara (Many-to-Many) antara Role dan Menu
+model RoleMenu {
+  roleId      String
+  menuId      String
+  role        Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  menu        Menu       @relation(fields: [menuId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, menuId])
+  @@map("role_menus")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  username  String   @unique
+  email     String   @unique // Wajib ada untuk fitur pendaftaran/lupa password
+  password  String
+  
+  roleId    String
+  role      Role     @relation(fields: [roleId], references: [id])
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+// ==========================================
+// 2. MANAJEMEN DOKUMEN & PENULIS
+// ==========================================
+
+enum DocumentType {
+  SKRIPSI
+  JURNAL
+  BUKU
+}
+
+enum ContributorType {
+  AUTHOR      // Penulis Utama/Anggota
+  SUPERVISOR  // Dosen Pembimbing (opsional untuk buku/jurnal)
+}
+
+// Menggantikan tabel Thesis menjadi lebih universal
+model Document {
+  id              String   @id @default(cuid())
+  title           String
+  abstract        String   @db.Text // Untuk buku, ini bisa berisi Sinopsis
+  keywords        String
+  publicationYear Int
+  pdfUrl          String
+  type            DocumentType
+
+  // Ekstensi Vector tetap terpasang di dokumen
+  embedding       Unsupported("vector(384)")?
+
+  contributors    DocumentContributor[]
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("documents")
+}
+
+// Tabel master untuk semua nama orang
+model Contributor {
+  id          String   @id @default(cuid())
+  name        String
+  documents   DocumentContributor[]
+
+  @@map("contributors")
+}
+
+// Tabel perantara (Many-to-Many) antara Dokumen dan Penulis/Pembimbing
+model DocumentContributor {
+  documentId    String
+  contributorId String
+  type          ContributorType // Menentukan apakah dia penulis atau pembimbing
+
+  document      Document    @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  contributor   Contributor @relation(fields: [contributorId], references: [id], onDelete: Cascade)
+
+  // Satu orang tidak bisa menjadi penulis dan pembimbing di 1 dokumen yang sama
+  @@id([documentId, contributorId, type])
+  @@map("document_contributors")
+}
