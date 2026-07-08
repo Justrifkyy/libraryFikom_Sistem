@@ -1,203 +1,121 @@
-# 🎓 Sistem Repositori Cerdas FIKOM UMI
+# 🌐 Web App - Repository FIKOM UMI
 
-Selamat datang di repositori resmi **Sistem Repositori Publikasi Penelitian Ilmu Komputer** Fakultas Ilmu Komputer, Universitas Muslim Indonesia (FIKOM UMI).
-
-Sistem ini merupakan platform repositori skripsi modern yang dilengkapi dengan **Semantic Search (Pencarian Semantik)** menggunakan **Artificial Intelligence (AI)**. Berbeda dengan pencarian berbasis kata kunci biasa, sistem ini memahami makna dari kalimat pencarian pengguna menggunakan teknologi **Natural Language Processing (NLP)** sehingga mampu memberikan hasil yang lebih relevan berdasarkan judul maupun abstrak penelitian.
+Aplikasi ini merupakan **Frontend** sekaligus **Backend API** dari Sistem Repositori Cerdas FIKOM UMI. Dibangun menggunakan **Next.js App Router**, aplikasi ini menangani tampilan publik, dashboard administrator, autentikasi, manajemen data skripsi, upload dokumen PDF, serta komunikasi dengan **AI Engine (FastAPI)** untuk melakukan Semantic Search.
 
 ---
 
-## ✨ Fitur Utama
+# ✨ Fitur
 
-- 🔍 **Semantic Search** menggunakan Sentence Transformers
-- 📚 Manajemen data skripsi (CRUD)
-- 📄 Upload dan penyimpanan file PDF
-- 👨‍💼 Dashboard Admin
-- 🔐 Autentikasi Admin
-- ⚡ REST API menggunakan Next.js
-- 🤖 AI Microservice berbasis FastAPI
-- 🎨 Responsive UI menggunakan Tailwind CSS
-- 🗄️ Database PostgreSQL (Supabase)
+- 🔍 Semantic Search
+- 📄 Manajemen Dokumen Skripsi (CRUD)
+- 👨‍💼 Dashboard Administrator
+- 🔐 Login Admin (NextAuth)
+- 📤 Upload File PDF
+- 📊 Statistik Dashboard
+- ⚡ REST API
+- 📱 Responsive Design
 
 ---
 
-# 🏗️ Arsitektur Sistem
+# 🛠️ Teknologi
 
-Repositori ini menggunakan konsep **Monorepo** yang terdiri dari dua aplikasi utama.
+| Teknologi | Keterangan |
+|-----------|------------|
+| Next.js 15 | Framework React |
+| TypeScript | Bahasa Pemrograman |
+| Tailwind CSS v4 | Styling |
+| Prisma ORM | Database ORM |
+| PostgreSQL | Database |
+| NextAuth.js | Authentication |
+| Heroicons | Icons |
 
-```
-repository/
+---
+
+# 📁 Struktur Direktori
+
+```text
+web-app/
 │
-├── web-app/          # Next.js Application
+├── app/
+│   ├── admin/
+│   │   ├── dashboard/
+│   │   ├── documents/
+│   │   └── ...
+│   │
+│   ├── api/
+│   │   ├── auth/
+│   │   ├── documents/
+│   │   ├── search/
+│   │   ├── stats/
+│   │   └── ...
+│   │
+│   ├── auth/
+│   │
+│   ├── components/
+│   │
+│   ├── documents/
+│   │   └── [id]/
+│   │
+│   ├── layout.tsx
+│   └── page.tsx
 │
-├── ai-engine/        # FastAPI AI Service
+├── prisma/
+│   └── schema.prisma
 │
+├── public/
+│   ├── storage/
+│   ├── images/
+│   └── logo/
+│
+├── package.json
+├── next.config.ts
+├── tsconfig.json
 └── README.md
 ```
 
-## 1. web-app
-
-Aplikasi utama yang menangani:
-
-- Frontend Website
-- Dashboard Admin
-- REST API
-- Prisma ORM
-- Upload File
-- Authentication
-- Koneksi Database PostgreSQL
-
-Teknologi:
-
-- Next.js 15
-- React
-- TypeScript
-- Tailwind CSS v4
-- Prisma ORM
-- NextAuth
-
 ---
 
-## 2. ai-engine
+# ⚙️ Environment Variables
 
-Microservice AI yang bertugas untuk:
-
-- Mengubah judul dan abstrak menjadi Vector Embedding
-- Menghitung Similarity Score
-- Menyediakan API Semantic Search
-
-Teknologi:
-
-- Python
-- FastAPI
-- Sentence Transformers
-- HuggingFace Transformers
-- PyTorch
-
----
-
-# ⚙️ Persyaratan Sistem
-
-Pastikan perangkat telah terpasang:
-
-| Software | Versi |
-|----------|--------|
-| Node.js | 18 atau lebih baru |
-| Python | 3.9 atau lebih baru |
-| Git | Terbaru |
-| PostgreSQL | Melalui Supabase |
-| npm | bawaan Node.js |
-
----
-
-# 🚀 Instalasi
-
-## 1. Clone Repository
-
-```bash
-git clone https://github.com/username/repository.git
-
-cd repository
-```
-
----
-
-# 🗄️ Konfigurasi Database (Supabase)
-
-## 1. Buat Project
-
-Masuk ke:
-
-https://supabase.com
-
-Kemudian:
-
-- Create New Project
-- Tentukan password database
-- Tunggu hingga project selesai dibuat
-
----
-
-## 2. Ambil Connection String
-
-Masuk ke:
-
-```
-Project Settings
-    ↓
-Database
-    ↓
-Connection String
-```
-
-Pilih:
-
-```
-URI
-```
-
-Contoh:
-
-```text
-postgres://postgres.xxxxxxxxx:[PASSWORD]@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres
-```
-
-Ganti:
-
-```
-[PASSWORD]
-```
-
-dengan password database Anda.
-
----
-
-# 🌐 Setup Web App
-
-Masuk ke folder:
-
-```bash
-cd web-app
-```
-
-Buat file:
-
-```
-.env
-```
-
-Isi dengan:
+Buat file `.env` pada root folder **web-app**.
 
 ```env
-DATABASE_URL="postgres://postgres.xxxxx:[PASSWORD]@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1"
+# PostgreSQL (Supabase Pooling)
 
-DIRECT_URL="postgres://postgres.xxxxx:[PASSWORD]@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres"
+DATABASE_URL="postgres://[USER]:[PASSWORD]@[HOST]:6543/postgres?pgbouncer=true&connection_limit=1"
+
+# PostgreSQL Direct Connection
+
+DIRECT_URL="postgres://[USER]:[PASSWORD]@[HOST]:5432/postgres"
+
+# NextAuth
 
 NEXTAUTH_URL="http://localhost:3000"
 
 NEXTAUTH_SECRET="ganti_dengan_string_random"
+
+# AI Engine
 
 AI_ENGINE_URL="http://127.0.0.1:8000"
 ```
 
 ---
 
-## Install Dependency
+# 📦 Instalasi
+
+Install seluruh dependency.
 
 ```bash
 npm install
 ```
 
----
-
-## Generate Prisma Client
+Generate Prisma Client.
 
 ```bash
 npx prisma generate
 ```
 
----
-
-## Sinkronisasi Database
+Sinkronisasi schema ke database.
 
 ```bash
 npx prisma db push
@@ -205,198 +123,149 @@ npx prisma db push
 
 ---
 
-# 🤖 Setup AI Engine
+# 🚀 Menjalankan Project
 
-Masuk ke folder:
-
-```bash
-cd ai-engine
-```
-
----
-
-## Membuat Virtual Environment
-
-### Windows
-
-```bash
-python -m venv venv
-
-.\venv\Scripts\activate
-```
-
-### Linux / Mac
-
-```bash
-python3 -m venv venv
-
-source venv/bin/activate
-```
-
----
-
-## Install Dependency
-
-```bash
-pip install fastapi uvicorn sentence-transformers pydantic
-```
-
-> **Catatan:** Saat pertama kali dijalankan, model AI akan diunduh dari Hugging Face sehingga membutuhkan koneksi internet yang stabil.
-
----
-
-# 💻 Menjalankan Aplikasi
-
-Karena menggunakan arsitektur Microservice, jalankan **dua terminal** secara bersamaan.
-
----
-
-## Terminal 1
-
-Masuk ke:
-
-```bash
-cd ai-engine
-```
-
-Aktifkan virtual environment apabila belum aktif.
-
-Kemudian jalankan:
-
-```bash
-uvicorn main:app --reload --port 8000
-```
-
-Tunggu hingga muncul pesan:
-
-```
-Model berhasil dimuat
-```
-
----
-
-## Terminal 2
-
-Masuk ke:
-
-```bash
-cd web-app
-```
-
-Jalankan:
+## Development
 
 ```bash
 npm run dev
 ```
 
----
-
-# 🌍 Akses Aplikasi
-
-Website:
+Aplikasi akan berjalan di:
 
 ```
 http://localhost:3000
 ```
 
-Halaman Login Admin:
+---
 
+## Production Build
+
+Membangun aplikasi.
+
+```bash
+npm run build
 ```
-http://localhost:3000/auth/login
+
+Menjalankan hasil build.
+
+```bash
+npm run start
 ```
 
 ---
 
-# 🔄 Alur Kerja Semantic Search
+# 📜 NPM Scripts
 
-```
-Pengguna
-      │
-      ▼
-Menulis Kalimat Pencarian
-      │
-      ▼
-Next.js API
-      │
-      ▼
+| Script | Fungsi |
+|---------|--------|
+| `npm run dev` | Menjalankan development server |
+| `npm run build` | Build aplikasi production |
+| `npm run start` | Menjalankan production server |
+| `npm run lint` | Menjalankan ESLint |
+| `npx prisma generate` | Generate Prisma Client |
+| `npx prisma db push` | Sinkronisasi schema database |
+
+---
+
+# 🔄 Alur Semantic Search
+
+```text
+User
+ │
+ ▼
+Form Pencarian
+ │
+ ▼
+API Route (/api/search)
+ │
+ ▼
 FastAPI AI Engine
-      │
-      ▼
+ │
+ ▼
 Sentence Transformer
-      │
-      ▼
-Embedding Vector
-      │
-      ▼
+ │
+ ▼
+Embedding
+ │
+ ▼
 Cosine Similarity
-      │
-      ▼
-Ranking Hasil
-      │
-      ▼
-Ditampilkan ke Website
+ │
+ ▼
+Ranking Dokumen
+ │
+ ▼
+Hasil Ditampilkan
 ```
 
 ---
 
-# 🛠️ Fitur yang Telah Diimplementasikan
+# 🔐 Authentication
 
-- ✅ Semantic Search berbasis AI
-- ✅ Similarity Score Ranking
-- ✅ CRUD Data Skripsi
-- ✅ Upload File PDF
-- ✅ Penyimpanan File Lokal
-- ✅ Dashboard Admin
-- ✅ Authentication
-- ✅ Responsive UI
-- ✅ PostgreSQL Database
-- ✅ Prisma ORM
-- ✅ FastAPI Microservice
-- ✅ REST API
+Aplikasi menggunakan **NextAuth.js** dengan **Credentials Provider**.
 
----
+Halaman login administrator:
 
-# 📦 Tech Stack
+```
+/auth/login
+```
 
-## Frontend
+Seluruh halaman administrator berada di:
 
-- Next.js
-- React
-- TypeScript
-- Tailwind CSS
+```
+/admin/*
+```
 
-## Backend
-
-- Next.js API Routes
-- Prisma ORM
-- PostgreSQL
-
-## AI
-
-- Python
-- FastAPI
-- Sentence Transformers
-- HuggingFace
-- PyTorch
-
-## Database
-
-- PostgreSQL (Supabase)
+dan hanya dapat diakses apabila sesi login valid.
 
 ---
 
-# 📌 Catatan
+# 📄 Penyimpanan File PDF
 
-Saat pertama kali menjalankan AI Engine, proses startup akan memerlukan waktu beberapa menit karena model Sentence Transformer harus diunduh terlebih dahulu dari Hugging Face.
+Seluruh file PDF skripsi disimpan secara lokal pada direktori:
 
-Setelah model berhasil tersimpan secara lokal, proses startup berikutnya akan menjadi jauh lebih cepat.
+```text
+public/storage/
+```
+
+Struktur:
+
+```text
+public/
+└── storage/
+    ├── skripsi-001.pdf
+    ├── skripsi-002.pdf
+    └── ...
+```
+
+> **Catatan:** Penyimpanan lokal hanya cocok untuk proses pengembangan (development). Untuk lingkungan produksi, disarankan menggunakan layanan penyimpanan cloud seperti **Supabase Storage**, **AWS S3**, **Cloudinary**, atau layanan serupa agar file tetap tersedia secara permanen.
+
+---
+
+# 🌐 API Routes
+
+Beberapa endpoint utama yang tersedia:
+
+| Endpoint | Fungsi |
+|----------|--------|
+| `/api/auth/*` | Authentication |
+| `/api/documents` | CRUD Dokumen |
+| `/api/search` | Semantic Search |
+| `/api/stats` | Statistik Dashboard |
+
+---
+
+# 📌 Catatan Pengembangan
+
+- Pastikan **AI Engine** berjalan sebelum menggunakan fitur Semantic Search.
+- Jalankan `npx prisma generate` setiap kali mengubah `schema.prisma`.
+- Jalankan `npx prisma db push` apabila terdapat perubahan struktur database.
+- Pastikan variabel `.env` telah dikonfigurasi dengan benar sebelum menjalankan aplikasi.
 
 ---
 
 # 👨‍💻 Developer
 
-Dikembangkan oleh **justrifkyy**
-
-Sistem Repositori Cerdas FIKOM UMI  
+**Sistem Repositori Cerdas FIKOM UMI**  
 Fakultas Ilmu Komputer  
 Universitas Muslim Indonesia
