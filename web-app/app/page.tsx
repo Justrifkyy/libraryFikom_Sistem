@@ -1,65 +1,137 @@
-import Image from "next/image";
+"use client";
+
+import { useState, useEffect } from "react";
+import Link from "next/link";
+
+interface SearchResult {
+  id: string;
+  title: string;
+  abstract: string;
+  type: string;
+  publicationYear: number;
+  pdfUrl: string;
+  similarity: number;
+}
 
 export default function Home() {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<SearchResult[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const fetchResults = async (searchQuery: string) => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: searchQuery }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setResults(data.results);
+      }
+    } catch (error) {
+      console.error("Gagal memuat pencarian:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const delayDebounceFn = setTimeout(() => {
+      fetchResults(query);
+    }, 300);
+    return () => clearTimeout(delayDebounceFn);
+  }, [query]);
+
+  const handleManualSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    fetchResults(query);
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="w-full flex-1 flex flex-col items-center pt-10 px-4 max-w-5xl mx-auto">
+{/* Judul Utama - Dihapus WebkitTextStroke agar tidak ada coretan */}
+<div className="text-center mb-6">
+  <h1 className="text-5xl md:text-6xl font-black text-black tracking-tight drop-shadow-md">
+    PUBLIKASI PENELITIAN
+  </h1>
+  {/* Menggunakan warna solid dan bayangan lembut agar lebih bersih */}
+  <h2 className="text-5xl md:text-6xl font-black text-[#e0c31d] tracking-wide mt-1 drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">
+    ILMU KOMPUTER
+  </h2>
+</div>
+
+      <p className="text-black text-lg md:text-xl font-medium text-center max-w-2xl mb-14 drop-shadow-sm">
+        Temukan ratusan koleksi jurnal dan sumber daya digital lainnya dengan lebih tepat.
+      </p>
+
+      {/* Form Pencarian */}
+      <form onSubmit={handleManualSearch} className="w-full max-w-3xl relative mb-12 flex items-center">
+        <div className="absolute left-6 text-gray-500 z-10">
+          {loading ? (
+            <div className="animate-spin h-7 w-7 border-4 border-gray-400 border-t-transparent rounded-full"></div>
+          ) : (
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-8 h-8">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+          )}
+        </div>
+        
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Cari judul, pengarang, subyek..."
+          className="w-full py-5 pl-20 pr-32 text-xl rounded-full shadow-[0_10px_40px_rgba(0,0,0,0.15)] border-none outline-none focus:ring-4 focus:ring-yellow-400/60 bg-white placeholder-gray-400 text-gray-800 font-medium transition-all"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+        
+        <button type="submit" className="absolute right-3 bg-black hover:bg-gray-800 text-[#FFD700] px-6 py-3 rounded-full font-black text-sm tracking-wider transition-colors shadow-md">
+          CARI
+        </button>
+      </form>
+
+      {/* Hasil Pencarian */}
+      <div className="w-full max-w-4xl pb-24">
+        <div className="grid grid-cols-1 gap-6">
+          {results.map((doc, index) => (
+            <div key={doc.id} className="group bg-white p-6 md:p-8 rounded-3xl shadow-lg border-b-4 border-r-4 border-black hover:-translate-y-1 transition-transform duration-200">
+              <div className="flex flex-col md:flex-row justify-between items-start mb-3 gap-4">
+                <h3 className="text-2xl font-black text-black leading-snug">{doc.title}</h3>
+                <span className="shrink-0 inline-flex items-center gap-1 text-sm font-black px-4 py-1.5 rounded-full bg-[#FFD700] text-black border-2 border-black shadow-sm">
+                  Akurasi {Math.round(doc.similarity * 100)}%
+                </span>
+              </div>
+              
+              <div className="flex flex-wrap items-center gap-3 text-sm text-gray-700 mb-5 font-bold">
+                <span className="bg-gray-200 px-3 py-1 rounded-md border border-gray-300 uppercase">{doc.type}</span>
+                <span>DITERBITKAN TAHUN {doc.publicationYear}</span>
+              </div>
+              
+              <p className="text-gray-700 font-medium text-base leading-relaxed mb-6">
+                {doc.abstract.length > 250 ? doc.abstract.substring(0, 250) + "..." : doc.abstract}
+              </p>
+
+              <div className="pt-5 border-t-2 border-gray-100 flex flex-wrap gap-4">
+                <Link 
+                  href={`/documents/${doc.id}?sim=${Math.round(doc.similarity * 100)}&rank=${index + 1}`} 
+                  className="inline-flex items-center gap-2 text-sm font-black text-white bg-black border-2 border-black hover:text-[#FFD700] px-5 py-2.5 rounded-xl shadow-[2px_2px_0px_rgba(0,0,0,0.5)] hover:shadow-none transition-all"
+                >
+                  LIHAT DETAIL
+                </Link>
+                <a 
+                  href={doc.pdfUrl} 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  className="inline-flex items-center gap-2 text-sm font-black text-black hover:text-[#FFD700] transition-colors bg-white border-2 border-black hover:bg-black px-5 py-2.5 rounded-xl shadow-[2px_2px_0px_rgba(0,0,0,1)] hover:shadow-none"
+                >
+                  BACA DOKUMEN
+                </a>
+              </div>
+            </div>
+          ))}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </div>
     </div>
   );
 }
