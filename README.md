@@ -395,8 +395,6 @@ Setelah model berhasil tersimpan secara lokal, proses startup berikutnya akan me
 
 # 👨‍💻 Developer
 
-Dikembangkan oleh **justrifkyy**
-
 Sistem Repositori Cerdas FIKOM UMI  
 Fakultas Ilmu Komputer  
 Universitas Muslim Indonesia
