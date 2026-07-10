@@ -168,13 +168,12 @@ Buat file:
 Isi dengan:
 
 ```env
-DATABASE_URL="postgres://postgres.xxxxx:[PASSWORD]@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1"
-
-DIRECT_URL="postgres://postgres.xxxxx:[PASSWORD]@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres"
+# Connect to Postgres via the shared transaction-mode pooler (IPv4-only)
+DATABASE_URL="postgresql://postgres.rdfcilioemmmpemcqpyl:wKqLFrDn0wOGq23A@aws-1-ap-south-1.pooler.supabase.com:6543/postgres?pgbouncer=true"
+DIRECT_URL="postgresql://postgres.rdfcilioemmmpemcqpyl:wKqLFrDn0wOGq23A@aws-1-ap-south-1.pooler.supabase.com:5432/postgres"
 
 NEXTAUTH_URL="http://localhost:3000"
-
-NEXTAUTH_SECRET="ganti_dengan_string_random"
+NEXTAUTH_SECRET="Fikomumi2026."
 
 AI_ENGINE_URL="http://127.0.0.1:8000"
 ```
