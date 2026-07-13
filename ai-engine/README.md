@@ -115,6 +115,28 @@ pip install -r requirements.txt
 
 ---
 
+
+### Opsi 2 — Install Manual Satu per Satu
+
+Jika ingin menginstal dependency secara manual, jalankan perintah berikut:
+
+```bash
+pip install fastapi
+pip install uvicorn
+pip install sentence-transformers
+pip install torch
+pip install numpy
+pip install pandas
+pip install scikit-learn
+pip install psycopg2-binary
+pip install pgvector
+pip install python-dotenv
+pip install pydantic
+```
+
+
+
+
 # 🚀 Menjalankan AI Engine
 
 Pastikan Virtual Environment masih aktif.
