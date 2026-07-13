@@ -8,13 +8,20 @@ const prisma = new PrismaClient();
 export async function POST(req: Request) {
   try {
     const formData = await req.formData();
+    
+    // Ambil data dari form (Disesuaikan dengan field dari frontend)
     const file = formData.get('file') as File;
     const title = formData.get('title') as string;
     const abstract = formData.get('abstract') as string;
     const keywords = formData.get('keywords') as string;
-    const year = parseInt(formData.get('year') as string);
+    // Menggunakan publicationYear sesuai form frontend, fallback ke year jika admin form masih pakai year
+    const yearStr = formData.get('publicationYear') || formData.get('year');
+    const year = parseInt(yearStr as string);
     const type = formData.get('type') as DocumentType;
     const authorsStr = formData.get('authors') as string;
+    
+    // [BARU] Menangkap ID User yang mengunggah
+    const uploaderId = formData.get('uploaderId') as string | null; 
 
     if (!file) {
       return NextResponse.json({ error: "File PDF wajib diunggah" }, { status: 400 });
@@ -33,7 +40,7 @@ export async function POST(req: Request) {
         const aiData = await aiResponse.json();
         embeddingArray = aiData.embedding; // Mengambil array berisi 384 angka
       } else {
-        console.warn("Gagal mendapatkan vektor dari AI Engine");
+        console.warn("Gagal mendapatkan vektor dari AI Engine. Pastikan AI Engine berjalan.");
       }
     } catch (e) {
       console.error("AI Engine mati atau tidak bisa dihubungi:", e);
@@ -41,6 +48,7 @@ export async function POST(req: Request) {
 
     // 2. Simpan File PDF ke Local Storage
     const storageDir = path.join(process.cwd(), 'public', 'storage');
+    // recursive: true akan otomatis membuat folder 'storage' jika belum ada
     await mkdir(storageDir, { recursive: true });
 
     const bytes = await file.arrayBuffer();
@@ -60,6 +68,8 @@ export async function POST(req: Request) {
         publicationYear: year,
         type,
         pdfUrl,
+        // Jika ada uploaderId yang dikirim, masukkan. Jika tidak, kosongkan.
+        ...(uploaderId ? { uploaderId } : {}) 
       }
     });
 
@@ -74,21 +84,23 @@ export async function POST(req: Request) {
     }
 
     // 4. Kelola Relasi Penulis
-    const authorNames = authorsStr.split(',').map(name => name.trim()).filter(name => name !== '');
-    
-    for (const name of authorNames) {
-      let contributor = await prisma.contributor.findFirst({ where: { name } });
-      if (!contributor) {
-        contributor = await prisma.contributor.create({ data: { name } });
-      }
+    if (authorsStr) {
+      const authorNames = authorsStr.split(',').map(name => name.trim()).filter(name => name !== '');
       
-      await prisma.documentContributor.create({
-        data: {
-          documentId: doc.id,
-          contributorId: contributor.id,
-          type: ContributorType.AUTHOR
+      for (const name of authorNames) {
+        let contributor = await prisma.contributor.findFirst({ where: { name } });
+        if (!contributor) {
+          contributor = await prisma.contributor.create({ data: { name } });
         }
-      });
+        
+        await prisma.documentContributor.create({
+          data: {
+            documentId: doc.id,
+            contributorId: contributor.id,
+            type: ContributorType.AUTHOR
+          }
+        });
+      }
     }
 
     return NextResponse.json({ success: true, document: doc });

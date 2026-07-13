@@ -81,7 +81,7 @@ const handler = NextAuth({
     }
   },
   pages: {
-    signIn: '/login',
+    signIn: '/auth/login', // DIPERBAIKI: Mengarah ke struktur folder login kita
   },
   session: {
     strategy: "jwt",

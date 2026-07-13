@@ -1,63 +1,164 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
+  
+  const [formData, setFormData] = useState({
+    name: "",
+    username: "",
+    password: "",
+  });
+  
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
 
-  const handleRegister = async (e: React.FormEvent) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
-    // TODO: Implementasi logika register ke API
-    setTimeout(() => {
-      alert("Fitur pendaftaran masih dalam tahap pengembangan!");
-      setIsLoading(false);
-      router.push("/auth/login");
-    }, 1000);
+    setLoading(true);
+    setError("");
+    setSuccess(false);
+
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData), 
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Gagal melakukan registrasi");
+      }
+
+      setSuccess(true);
+      setTimeout(() => {
+        router.push("/auth/login");
+      }, 2000);
+      
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError("Terjadi kesalahan yang tidak diketahui.");
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-[#A3A3A3] flex items-center justify-center p-4 font-sans py-10">
-      <div className="bg-white rounded-3xl shadow-[8px_8px_0px_rgba(0,0,0,1)] border-4 border-black w-full max-w-md overflow-hidden">
+    <div className="min-h-screen bg-[#C7C7C7] flex items-center justify-center p-6 font-sans">
+      
+      {/* Card Utama (Desain konsisten dengan Dashboard & Form Tambah) */}
+      <div className="bg-white w-full max-w-lg rounded-4xl p-10 md:p-12 shadow-[0_4px_24px_rgba(0,0,0,0.08)] relative overflow-hidden">
         
-        <div className="bg-black text-[#FFD700] p-8 text-center border-b-4 border-black">
-          <h1 className="text-3xl font-black tracking-widest drop-shadow-md">DAFTAR</h1>
-          <p className="text-xs font-bold text-gray-300 mt-2 tracking-wide uppercase">Buat Akun Administrator Baru</p>
+        {/* Aksen Kuning FIKOM di sudut atas */}
+        <div className="absolute top-0 right-0 w-32 h-32 bg-[#FDE047] rounded-bl-full opacity-20 pointer-events-none"></div>
+
+        {/* Header Form */}
+        <div className="flex flex-col items-center mb-10">
+          <div className="flex items-center gap-2 mb-6">
+            <img src="/logo-umi.png" alt="Logo UMI" className="w-12 h-12 object-contain drop-shadow-sm" />
+            <img src="/logo-fikom.png" alt="Logo FIKOM" className="w-12 h-12 object-contain drop-shadow-sm" />
+          </div>
+          <h2 className="text-3xl font-bold text-black font-serif tracking-wide mb-1 text-center">
+            Daftar Akun
+          </h2>
+          <p className="text-gray-500 font-medium text-sm text-center">
+            Bergabung dengan Repository FIKOM UMI
+          </p>
         </div>
 
-        <form onSubmit={handleRegister} className="p-8 flex flex-col gap-6">
+        {/* Notifikasi Error */}
+        {error && (
+          <div className="mb-8 p-4 bg-red-50 text-red-700 font-bold rounded-xl border-2 border-red-200 text-sm text-center">
+            {error}
+          </div>
+        )}
+
+        {/* Notifikasi Sukses */}
+        {success && (
+          <div className="mb-8 p-4 bg-green-50 text-green-700 font-bold rounded-xl border-2 border-green-200 text-sm text-center flex flex-col items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
+              <path fillRule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm13.36-1.814a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z" clipRule="evenodd" />
+            </svg>
+            <span>Registrasi berhasil! Mengarahkan ke halaman login...</span>
+          </div>
+        )}
+
+        {/* Form Register */}
+        <form className="space-y-6" onSubmit={handleSubmit}>
           
-          <div className="flex flex-col gap-2">
-            <label className="font-black text-black text-sm uppercase">Nama Lengkap</label>
-            <input type="text" className="w-full bg-[#F6F6F6] border-2 border-black rounded-xl p-4 font-bold text-black focus:outline-none focus:ring-4 focus:ring-[#FFD700]/60 transition-all placeholder-gray-400" placeholder="Masukkan nama" required />
+          <div>
+            <label className="block text-sm font-bold text-gray-800 mb-2">Nama Lengkap</label>
+            <input
+              name="name"
+              type="text"
+              required
+              value={formData.name}
+              onChange={handleChange}
+              placeholder="Masukkan nama lengkap"
+              className="w-full px-5 py-3 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-yellow-400/30 focus:border-yellow-400 outline-none font-medium transition-all text-black placeholder-gray-400"
+            />
           </div>
 
-          <div className="flex flex-col gap-2">
-            <label className="font-black text-black text-sm uppercase">Username</label>
-            <input type="text" className="w-full bg-[#F6F6F6] border-2 border-black rounded-xl p-4 font-bold text-black focus:outline-none focus:ring-4 focus:ring-[#FFD700]/60 transition-all placeholder-gray-400" placeholder="Buat username" required />
+          <div>
+            <label className="block text-sm font-bold text-gray-800 mb-2">Username (NIM)</label>
+            <input
+              name="username"
+              type="text"
+              required
+              value={formData.username}
+              onChange={handleChange}
+              placeholder="Contoh: 13020..."
+              className="w-full px-5 py-3 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-yellow-400/30 focus:border-yellow-400 outline-none font-medium transition-all text-black placeholder-gray-400"
+            />
           </div>
 
-          <div className="flex flex-col gap-2">
-            <label className="font-black text-black text-sm uppercase">Password</label>
-            <input type="password" className="w-full bg-[#F6F6F6] border-2 border-black rounded-xl p-4 font-bold text-black focus:outline-none focus:ring-4 focus:ring-[#FFD700]/60 transition-all placeholder-gray-400" placeholder="Buat password" required />
+          <div>
+            <label className="block text-sm font-bold text-gray-800 mb-2">Password</label>
+            <input
+              name="password"
+              type="password"
+              required
+              value={formData.password}
+              onChange={handleChange}
+              placeholder="••••••••"
+              className="w-full px-5 py-3 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-yellow-400/30 focus:border-yellow-400 outline-none font-medium transition-all text-black placeholder-gray-400"
+            />
           </div>
 
-          <button type="submit" disabled={isLoading} className="w-full bg-[#FFD700] hover:bg-[#e0c31d] text-black font-black text-lg py-4 rounded-xl border-2 border-black shadow-[4px_4px_0px_rgba(0,0,0,1)] hover:shadow-[0px_0px_0px_rgba(0,0,0,1)] hover:translate-y-1 hover:translate-x-1 transition-all mt-2 disabled:opacity-50">
-            {isLoading ? "MEMPROSES..." : "DAFTAR SEKARANG"}
-          </button>
-
-          <div className="text-center text-sm font-bold text-gray-500 mt-2">
-            Sudah punya akun? <Link href="/auth/login" className="text-black hover:underline">Masuk di sini</Link>
+          <div className="pt-4">
+            <button
+              type="submit"
+              disabled={loading || success}
+              className="w-full bg-[#1A1A1A] hover:bg-black text-[#FDE047] py-4 rounded-xl font-bold transition-all shadow-md disabled:bg-gray-400 disabled:text-gray-200 flex justify-center items-center gap-2"
+            >
+              {loading ? "MEMPROSES..." : "DAFTAR SEKARANG"}
+            </button>
           </div>
 
-          <Link href="/" className="text-center font-bold text-gray-500 hover:text-black mt-2 text-sm transition-colors flex items-center justify-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg>
-            Kembali ke Beranda
-          </Link>
         </form>
+
+        {/* Footer Link */}
+        <p className="mt-8 text-center text-sm text-gray-500 font-medium">
+          Sudah memiliki akun?{" "}
+          <Link href="/auth/login" className="font-bold text-black hover:text-yellow-600 transition-colors">
+            Masuk di sini
+          </Link>
+        </p>
+
       </div>
     </div>
   );

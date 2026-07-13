@@ -1,122 +1,128 @@
 import { NextResponse } from "next/server";
-import { PrismaClient, DocumentType } from "@prisma/client";
-import fs from "fs";
+import { PrismaClient, DocumentType, ContributorType } from "@prisma/client";
+import { writeFile, mkdir } from "fs/promises";
 import path from "path";
 
 const prisma = new PrismaClient();
 
-// 1. GET: Mengambil data lama untuk dimasukkan ke form Edit
-export async function GET(request: Request, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+// ==========================================
+// 1. GET: MENGAMBIL 1 DOKUMEN
+// ==========================================
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await context.params;
     const doc = await prisma.document.findUnique({
-      where: { id: params.id },
+      where: { id },
       include: {
         contributors: { include: { contributor: true } }
       }
     });
+
     if (!doc) return NextResponse.json({ error: "Dokumen tidak ditemukan" }, { status: 404 });
     return NextResponse.json({ success: true, data: doc });
-  } catch (error) {
-    // Memperbaiki 'error' unused variable dengan mencetaknya ke konsol server
-    console.error("GET Error:", error);
-    return NextResponse.json({ error: "Terjadi kesalahan server" }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: "Gagal mengambil dokumen" }, { status: 500 });
   }
 }
 
-// 2. PUT: Menyimpan pembaruan dari form Edit
-export async function PUT(request: Request, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+// ==========================================
+// 2. DELETE: MENGHAPUS DOKUMEN
+// ==========================================
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await context.params;
+    await prisma.document.delete({ where: { id } });
+    return NextResponse.json({ success: true, message: "Dokumen dihapus" });
+  } catch {
+    return NextResponse.json({ error: "Gagal menghapus dokumen" }, { status: 500 });
+  }
+}
+
+// ==========================================
+// 3. PUT: MENGEDIT DOKUMEN & FILE PDF
+// ==========================================
+export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
+  try {
+    const { id } = await context.params;
+    
+    // [DIPERBAIKI]: Menangkap data sebagai FormData untuk mendukung File Upload
     const formData = await request.formData();
-    const title = formData.get("title") as string;
-    const abstract = formData.get("abstract") as string;
-    // Memperbaiki Type Mismatch dengan memaksa casting ke tipe DocumentType dari Prisma
-    const type = formData.get("type") as DocumentType; 
-    const publicationYear = parseInt(formData.get("year") as string);
-    const keywords = formData.get("keywords") as string;
-    const authorsString = formData.get("authors") as string;
-    const file = formData.get("file") as File | null;
+    const title = formData.get('title') as string;
+    const abstract = formData.get('abstract') as string;
+    const keywords = formData.get('keywords') as string;
+    const publicationYear = formData.get('publicationYear') as string;
+    const type = formData.get('type') as DocumentType;
+    const authors = formData.get('authors') as string;
+    
+    // Menangkap file (Bisa null jika user tidak upload ulang)
+    const file = formData.get('file') as File | null;
 
-    let pdfUrl = undefined;
+    // Siapkan wadah untuk data yang akan diupdate
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const updateData: any = {
+      title,
+      abstract,
+      keywords,
+      publicationYear: parseInt(publicationYear),
+      type,
+    };
 
+    // Jika user MENGUNGGAH FILE BARU, proses penyimpanan file lokal
     if (file && file.size > 0) {
+      const storageDir = path.join(process.cwd(), 'public', 'storage');
+      await mkdir(storageDir, { recursive: true });
+
       const bytes = await file.arrayBuffer();
       const buffer = Buffer.from(bytes);
-      const fileName = `${Date.now()}-${file.name.replace(/\s+/g, '-')}`;
-      const filePath = path.join(process.cwd(), "public", "storage", fileName);
+      const fileName = `${Date.now()}-${file.name.replace(/\s+/g, '_')}`;
+      const filePath = path.join(storageDir, fileName);
       
-      if (!fs.existsSync(path.join(process.cwd(), "public", "storage"))) {
-         fs.mkdirSync(path.join(process.cwd(), "public", "storage"), { recursive: true });
-      }
-      fs.writeFileSync(filePath, buffer);
-      pdfUrl = `/storage/${fileName}`;
-
-      const oldDoc = await prisma.document.findUnique({ where: { id: params.id } });
-      if (oldDoc && oldDoc.pdfUrl) {
-         const oldPath = path.join(process.cwd(), "public", oldDoc.pdfUrl);
-         if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
-      }
+      await writeFile(filePath, buffer);
+      
+      // Tambahkan URL pdf yang baru ke perintah update database
+      updateData.pdfUrl = `/storage/${fileName}`;
     }
 
     const updatedDoc = await prisma.document.update({
-      where: { id: params.id },
-      data: {
-        title, abstract, type, publicationYear, keywords,
-        ...(pdfUrl && { pdfUrl }),
-      }
+      where: { id },
+      data: updateData
     });
 
-    if (authorsString) {
-      await prisma.documentContributor.deleteMany({ where: { documentId: params.id } });
-      const authorNames = authorsString.split(",").map(a => a.trim()).filter(a => a);
-      
+    try {
+      const aiRes = await fetch("http://localhost:8000/embed", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: abstract }),
+      });
+      if (aiRes.ok) {
+        const aiData = await aiRes.json();
+        const vectorString = `[${aiData.embedding.join(',')}]`;
+        await prisma.$executeRawUnsafe(
+          `UPDATE documents SET embedding = $1::vector WHERE id = $2`,
+          vectorString, updatedDoc.id
+        );
+      }
+    } catch {
+      console.warn("AI Engine gagal dihubungi saat update.");
+    }
+
+    await prisma.documentContributor.deleteMany({ where: { documentId: id } });
+    
+    if (authors) {
+      const authorNames = authors.split(',').map((n: string) => n.trim()).filter(Boolean);
       for (const name of authorNames) {
         let contributor = await prisma.contributor.findFirst({ where: { name } });
-        if (!contributor) {
-          contributor = await prisma.contributor.create({ data: { name } });
-        }
-await prisma.documentContributor.create({
-  // Menambahkan kembali kolom 'type' sesuai permintaan skema database
-  data: { documentId: params.id, contributorId: contributor.id, type: "AUTHOR" }
-});
+        if (!contributor) contributor = await prisma.contributor.create({ data: { name } });
+        
+        await prisma.documentContributor.create({
+          data: { documentId: id, contributorId: contributor.id, type: ContributorType.AUTHOR }
+        });
       }
     }
 
-    return NextResponse.json({ success: true, doc: updatedDoc });
-  } catch (error: unknown) {
-    // Memperbaiki error 'any' dengan tipe 'unknown'
-    const errorMessage = error instanceof Error ? error.message : "Gagal mengupdate data";
-    return NextResponse.json({ error: errorMessage }, { status: 500 });
-  }
-}
-
-// 3. DELETE: Menghapus data dan file PDF fisik secara permanen
-export async function DELETE(request: Request, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
-  try {
-    const doc = await prisma.document.findUnique({ where: { id: params.id } });
-    if (!doc) return NextResponse.json({ error: "Dokumen tidak ditemukan" }, { status: 404 });
-
-    await prisma.documentContributor.deleteMany({
-      where: { documentId: params.id }
-    });
-
-    await prisma.document.delete({
-      where: { id: params.id }
-    });
-
-    if (doc.pdfUrl) {
-      const filePath = path.join(process.cwd(), "public", doc.pdfUrl);
-      if (fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath);
-      }
-    }
-
-    return NextResponse.json({ success: true });
-  } catch (error: unknown) {
-    // Memperbaiki error 'any' dengan tipe 'unknown'
-    const errorMessage = error instanceof Error ? error.message : "Gagal menghapus data";
-    return NextResponse.json({ error: errorMessage }, { status: 500 });
+    return NextResponse.json({ success: true, message: "Dokumen diperbarui" });
+  } catch (error) {
+    console.error("Update error:", error);
+    return NextResponse.json({ error: "Gagal memperbarui dokumen" }, { status: 500 });
   }
 }

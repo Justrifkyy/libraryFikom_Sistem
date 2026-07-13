@@ -1,13 +1,15 @@
 // web-app/prisma/schema.prisma
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"] // [BARU] Aktifkan fitur ekstensi
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  directUrl  = env("DIRECT_URL")
+  extensions = [vector] // [BARU] Beritahu Prisma untuk menyalakan pgvector
 }
 
 // ==========================================
@@ -47,11 +49,14 @@ model User {
   id        String   @id @default(cuid())
   name      String
   username  String   @unique
-  email     String   @unique // Wajib ada untuk fitur pendaftaran/lupa password
+  email     String   @unique 
   password  String
   
   roleId    String
   role      Role     @relation(fields: [roleId], references: [id])
+
+  // [BARU] Relasi: 1 User bisa mengunggah banyak dokumen
+  uploadedDocs Document[]
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -78,7 +83,7 @@ enum ContributorType {
 model Document {
   id              String   @id @default(cuid())
   title           String
-  abstract        String   @db.Text // Untuk buku, ini bisa berisi Sinopsis
+  abstract        String   @db.Text 
   keywords        String
   publicationYear Int
   pdfUrl          String
@@ -88,6 +93,11 @@ model Document {
   embedding       Unsupported("vector(384)")?
 
   contributors    DocumentContributor[]
+
+  // [BARU] Relasi: Dokumen ini diunggah oleh siapa?
+  // Dibuat opsional (?) agar data skripsi yang sudah ada sebelumnya tidak error
+  uploaderId      String?  
+  uploader        User?    @relation(fields: [uploaderId], references: [id], onDelete: SetNull)
 
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -108,12 +118,11 @@ model Contributor {
 model DocumentContributor {
   documentId    String
   contributorId String
-  type          ContributorType // Menentukan apakah dia penulis atau pembimbing
+  type          ContributorType 
 
   document      Document    @relation(fields: [documentId], references: [id], onDelete: Cascade)
   contributor   Contributor @relation(fields: [contributorId], references: [id], onDelete: Cascade)
 
-  // Satu orang tidak bisa menjadi penulis dan pembimbing di 1 dokumen yang sama
   @@id([documentId, contributorId, type])
   @@map("document_contributors")
 }
