@@ -98,9 +98,6 @@ export default function Home() {
             <div key={doc.id} className="group bg-white p-6 md:p-8 rounded-3xl shadow-lg border-b-4 border-r-4 border-black hover:-translate-y-1 transition-transform duration-200">
               <div className="flex flex-col md:flex-row justify-between items-start mb-3 gap-4">
                 <h3 className="text-2xl font-black text-black leading-snug">{doc.title}</h3>
-                <span className="shrink-0 inline-flex items-center gap-1 text-sm font-black px-4 py-1.5 rounded-full bg-[#FFD700] text-black border-2 border-black shadow-sm">
-                  Akurasi {Math.round(doc.similarity * 100)}%
-                </span>
               </div>
               
               <div className="flex flex-wrap items-center gap-3 text-sm text-gray-700 mb-5 font-bold">
