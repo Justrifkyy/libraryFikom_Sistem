@@ -82,21 +82,6 @@ export default async function DocumentDetail(props: Props) {
                 {doc.title}
               </h1>
 
-              <div className="flex flex-wrap items-center gap-6 mb-10">
-                <div className="flex items-center gap-3 bg-white border border-gray-200 rounded-full px-5 py-2 shadow-sm">
-                  <span className="text-[#FDE047] text-xl drop-shadow-sm">⭐</span>
-                  <span className="text-sm font-bold text-gray-900">
-                    Similarity Score : <span className="text-[#10B981]">{similarity}%</span>
-                  </span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="text-sm font-bold text-gray-900">Peringkat :</span>
-                  <span className="bg-[#FDE047] text-black font-black w-9 h-9 flex items-center justify-center rounded-full text-sm shadow-sm">
-                    #{rank}
-                  </span>
-                </div>
-              </div>
-
               {/* Tabel Meta */}
               <div className="grid grid-cols-[140px_16px_1fr] sm:grid-cols-[170px_16px_1fr] gap-y-5 py-6 border-t-2 border-b-2 border-gray-100 mb-10 items-start">
                 

@@ -1,25 +1,25 @@
 import { NextResponse } from "next/server";
 import { PrismaClient, DocumentType, ContributorType } from "@prisma/client";
-import { writeFile, mkdir } from "fs/promises";
+import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 
 const prisma = new PrismaClient();
 
 // ==========================================
-// 1. GET: MENGAMBIL 1 DOKUMEN
+// 1. GET: MENGAMBIL 1 DOKUMEN (UNTUK EDIT)
 // ==========================================
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await context.params;
-    const doc = await prisma.document.findUnique({
+    const document = await prisma.document.findUnique({
       where: { id },
       include: {
-        contributors: { include: { contributor: true } }
-      }
+        contributors: { include: { contributor: true } },
+      },
     });
-
-    if (!doc) return NextResponse.json({ error: "Dokumen tidak ditemukan" }, { status: 404 });
-    return NextResponse.json({ success: true, data: doc });
+    
+    if (!document) return NextResponse.json({ error: "Dokumen tidak ditemukan" }, { status: 404 });
+    return NextResponse.json({ success: true, data: document });
   } catch {
     return NextResponse.json({ error: "Gagal mengambil dokumen" }, { status: 500 });
   }
@@ -32,7 +32,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
   try {
     const { id } = await context.params;
     await prisma.document.delete({ where: { id } });
-    return NextResponse.json({ success: true, message: "Dokumen dihapus" });
+    return NextResponse.json({ success: true, message: "Dokumen berhasil dihapus" });
   } catch {
     return NextResponse.json({ error: "Gagal menghapus dokumen" }, { status: 500 });
   }
@@ -44,30 +44,49 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await context.params;
-    
-    // [DIPERBAIKI]: Menangkap data sebagai FormData untuk mendukung File Upload
     const formData = await request.formData();
+    
+    // Menerapkan tipe data yang benar, bukan any
     const title = formData.get('title') as string;
     const abstract = formData.get('abstract') as string;
     const keywords = formData.get('keywords') as string;
-    const publicationYear = formData.get('publicationYear') as string;
-    const type = formData.get('type') as DocumentType;
+    const type = formData.get('type') as DocumentType; 
     const authors = formData.get('authors') as string;
     
-    // Menangkap file (Bisa null jika user tidak upload ulang)
     const file = formData.get('file') as File | null;
+    const publicationYearStr = (formData.get('publicationYear') || formData.get('year')) as string;
 
-    // Siapkan wadah untuk data yang akan diupdate
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const updateData: any = {
-      title,
-      abstract,
-      keywords,
-      publicationYear: parseInt(publicationYear),
-      type,
+    // 🛡️ PERBAIKAN: Membuat Interface khusus agar TypeScript bahagia (tanpa any)
+    interface UpdateDocumentData {
+      title?: string;
+      abstract?: string;
+      keywords?: string;
+      type?: DocumentType;
+      publicationYear?: number;
+      pdfUrl?: string;
+    }
+
+    const updateData: UpdateDocumentData = {
+      title: title || undefined,
+      abstract: abstract || undefined,
+      keywords: keywords || undefined,
+      type: type || undefined,
     };
 
-    // Jika user MENGUNGGAH FILE BARU, proses penyimpanan file lokal
+    if (publicationYearStr && publicationYearStr.trim() !== "") {
+      const parsedYear = parseInt(publicationYearStr, 10);
+      if (!isNaN(parsedYear)) {
+        updateData.publicationYear = parsedYear;
+      }
+    }
+
+    console.log("\n=== 🕵️‍♂️ DEBUG UPDATE DOKUMEN ===");
+    console.log("ID Dokumen:", id);
+    console.log("Tahun Diterima:", publicationYearStr);
+    console.log("Data Final:", updateData);
+    console.log("=================================\n");
+
+    // Menggunakan fungsi fs dan path yang diimpor dari atas
     if (file && file.size > 0) {
       const storageDir = path.join(process.cwd(), 'public', 'storage');
       await mkdir(storageDir, { recursive: true });
@@ -78,8 +97,6 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
       const filePath = path.join(storageDir, fileName);
       
       await writeFile(filePath, buffer);
-      
-      // Tambahkan URL pdf yang baru ke perintah update database
       updateData.pdfUrl = `/storage/${fileName}`;
     }
 
@@ -88,6 +105,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
       data: updateData
     });
 
+    // Update Vektor AI jika diperlukan
     try {
       const aiRes = await fetch("http://localhost:8000/embed", {
         method: "POST",
@@ -106,16 +124,18 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
       console.warn("AI Engine gagal dihubungi saat update.");
     }
 
-    await prisma.documentContributor.deleteMany({ where: { documentId: id } });
-    
+    // Update Penulis (Authors)
     if (authors) {
+      await prisma.documentContributor.deleteMany({ where: { documentId: id } });
       const authorNames = authors.split(',').map((n: string) => n.trim()).filter(Boolean);
+      
       for (const name of authorNames) {
         let contributor = await prisma.contributor.findFirst({ where: { name } });
         if (!contributor) contributor = await prisma.contributor.create({ data: { name } });
         
         await prisma.documentContributor.create({
-          data: { documentId: id, contributorId: contributor.id, type: ContributorType.AUTHOR }
+          // Menggunakan ContributorType dari Prisma agar sesuai standar
+          data: { documentId: id, contributorId: contributor.id, type: ContributorType.AUTHOR } 
         });
       }
     }
