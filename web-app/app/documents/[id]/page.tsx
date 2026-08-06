@@ -2,8 +2,8 @@
 import { PrismaClient } from "@prisma/client";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import fs from "fs"; // Modul bawaan Node.js untuk membaca file
-import path from "path"; // Modul bawaan Node.js untuk path direktori
+import fs from "fs"; 
+import path from "path"; 
 
 const prisma = new PrismaClient();
 
@@ -30,22 +30,23 @@ export default async function DocumentDetail(props: Props) {
   // 1. Memformat Data Standar
   const authors = doc.contributors.map((c) => c.contributor.name).join(", ");
   const keywords = doc.keywords.split(",").map((k) => k.trim()).filter((k) => k !== "");
+  
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const similarity = searchParams.sim || "-";
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const rank = searchParams.rank || "-";
 
-  // 2. Memformat Tanggal Upload dari Database (Contoh: 12 Juni 2026)
+  // 2. Memformat Tanggal Upload dari Database
   const uploadDate = doc.createdAt 
     ? new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" }).format(doc.createdAt)
     : "Tidak diketahui";
 
-  // 3. Menghitung Ukuran File PDF Asli di Hardisk Komputermu
+  // 3. Menghitung Ukuran File PDF Asli
   let fileSize = "Tidak diketahui";
   if (doc.pdfUrl) {
     try {
-      // Mencari letak file fisik (misal: C:\xampp\htdocs\webalmubarak\web-app\public\storage\file.pdf)
       const filePath = path.join(process.cwd(), "public", doc.pdfUrl);
       const stats = fs.statSync(filePath);
-      // Mengubah byte menjadi Megabyte (MB) dengan 2 angka di belakang koma
       const sizeMB = (stats.size / (1024 * 1024)).toFixed(2);
       fileSize = `${sizeMB} MB`;
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -53,6 +54,9 @@ export default async function DocumentDetail(props: Props) {
       console.warn("File fisik PDF tidak ditemukan, gagal menghitung ukuran.");
     }
   }
+
+  // 4. Penentuan Kategori Dokumen
+  const kategoriDokumen = doc.type === "SKRIPSI" ? "Skripsi" : "Non-Skripsi";
 
   return (
     <div className="min-h-screen bg-[#ffffff] font-sans pb-20">
@@ -112,7 +116,7 @@ export default async function DocumentDetail(props: Props) {
                 </div>
                 <div className="text-sm font-bold text-gray-900">:</div>
                 <div className="text-sm font-bold text-gray-400 italic leading-loose">
-                  (Data Dosen belum tersedia di sistem)
+                  (Data Dosen belum tersedia)
                 </div>
 
                 <div className="flex items-center gap-3 text-sm font-semibold text-gray-700">
@@ -121,15 +125,6 @@ export default async function DocumentDetail(props: Props) {
                 </div>
                 <div className="text-sm font-bold text-gray-900">:</div>
                 <div className="text-sm font-bold text-black leading-relaxed">{doc.keywords}</div>
-
-                <div className="flex items-center gap-3 text-sm font-semibold text-gray-700">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" /></svg>
-                  Jumlah Halaman
-                </div>
-                <div className="text-sm font-bold text-gray-900">:</div>
-                <div className="text-sm font-bold text-gray-400 italic">
-                  (Data Halaman belum tersedia)
-                </div>
               </div>
 
               {/* Abstrak */}
@@ -163,7 +158,8 @@ export default async function DocumentDetail(props: Props) {
               
               <div className="bg-[#F9F9F9] border border-gray-200 rounded-lg aspect-3/4 p-8 md:p-10 flex flex-col justify-between items-center text-center shadow-md relative overflow-hidden mb-8">
                 <div className="text-[11px] md:text-xs font-bold text-black uppercase leading-relaxed font-serif w-full px-2">
-                  TA-SK) {doc.title}
+                  {doc.type === "SKRIPSI" ? "TA-SK) " : "PUB) "}
+                  {doc.title}
                 </div>
                 
                 <div className="flex-1 flex flex-col items-center justify-center w-full min-h-25">
@@ -196,9 +192,10 @@ export default async function DocumentDetail(props: Props) {
                 </h4>
                 
                 <div className="grid grid-cols-[110px_10px_1fr] gap-y-4 text-xs font-bold text-gray-800 items-center">
-                  <div className="text-gray-600">ID Skripsi</div>
+                  
+                  <div className="text-gray-600">Kategori</div>
                   <div>:</div>
-                  <div className="text-black uppercase">SKR-{doc.publicationYear}-{doc.id.substring(0, 4)}</div>
+                  <div className="text-black uppercase">{kategoriDokumen}</div>
                   
                   <div className="text-gray-600">Tanggal Upload</div>
                   <div>:</div>
@@ -212,9 +209,6 @@ export default async function DocumentDetail(props: Props) {
                   <div>:</div>
                   <div className="text-black">PDF</div>
                   
-                  <div className="text-gray-600">Bahasa</div>
-                  <div>:</div>
-                  <div className="text-black">Indonesia</div>
                 </div>
               </div>
 

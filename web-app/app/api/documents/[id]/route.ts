@@ -93,7 +93,8 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
 
       const bytes = await file.arrayBuffer();
       const buffer = Buffer.from(bytes);
-      const fileName = `${Date.now()}-${file.name.replace(/\s+/g, '_')}`;
+      const cleanFileName = file.name.replace(/[^a-zA-Z0-9.\-]/g, '_');
+      const fileName = `${Date.now()}-${cleanFileName}`;
       const filePath = path.join(storageDir, fileName);
       
       await writeFile(filePath, buffer);

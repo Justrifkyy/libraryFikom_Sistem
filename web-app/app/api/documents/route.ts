@@ -5,6 +5,69 @@ import path from 'path';
 
 const prisma = new PrismaClient();
 
+// ==========================================
+// 1. GET: MESIN PENCARI DOKUMEN (PINTAR)
+// ==========================================
+export async function GET(req: Request) {
+  try {
+    const { searchParams } = new URL(req.url);
+    
+    // MENANGKAP SEMUA KEMUNGKINAN: q, search, atau keyword
+    const q = searchParams.get('q') || searchParams.get('search') || searchParams.get('keyword') || '';
+    
+    const page = parseInt(searchParams.get('page') || '1');
+    const limit = parseInt(searchParams.get('limit') || '10');
+    const skip = (page - 1) * limit;
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const whereClause: any = {};
+    
+    if (q) {
+      whereClause.OR = [
+        { title: { contains: q, mode: 'insensitive' } },
+        { keywords: { contains: q, mode: 'insensitive' } },
+        // Relasi ke tabel contributors berdasarkan skema
+        {
+          contributors: {
+            some: {
+              contributor: {
+                name: { contains: q, mode: 'insensitive' }
+              }
+            }
+          }
+        }
+      ];
+    }
+
+    const totalDocuments = await prisma.document.count({ where: whereClause });
+    const totalPages = Math.ceil(totalDocuments / limit);
+
+    const documents = await prisma.document.findMany({
+      where: whereClause,
+      skip,
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        contributors: {
+          include: { contributor: true }
+        }
+      }
+    });
+
+    return NextResponse.json({
+      success: true,
+      data: documents,
+      pagination: { currentPage: page, totalPages, totalItems: totalDocuments }
+    });
+  } catch (error) {
+    console.error("GET Documents Error:", error);
+    return NextResponse.json({ error: "Gagal mengambil data dokumen" }, { status: 500 });
+  }
+}
+
+// ==========================================
+// 2. POST: UPLOAD DOKUMEN BARU
+// ==========================================
 export async function POST(req: Request) {
   try {
     const formData = await req.formData();
